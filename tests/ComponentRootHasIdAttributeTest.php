@@ -7,12 +7,13 @@ use Livewire\Livewire;
 use Livewire\LivewireComponent;
 use Livewire\LivewireManager;
 use Illuminate\View\Factory;
+use Livewire\LivewireComponentWrapper;
 
 class ComponentRootHasIdAttributeTest extends TestCase
 {
     public function setUp()
     {
-        ($this->livewire = app(LivewireManager::class))->register('dummy', Dummy::class);
+        ($this->livewire = app(LivewireManager::class))->register('dummy', ComponentRootHasIdStub::class);
 
         parent::setUp();
     }
@@ -20,7 +21,7 @@ class ComponentRootHasIdAttributeTest extends TestCase
     /** @test */
     function root_has_id_property()
     {
-        $component = $this->livewire->activate('dummy');
+        $component = LivewireComponentWrapper::wrap($this->livewire->activate('dummy'));
 
         $this->assertEquals(0, strpos(
             trim($component->output()),
@@ -29,7 +30,7 @@ class ComponentRootHasIdAttributeTest extends TestCase
     }
 }
 
-class Dummy extends LivewireComponent {
+class ComponentRootHasIdStub extends LivewireComponent {
     public function render()
     {
         return app('view')->make('root-id-test');
