@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\File;
 
 class LivewireCopyCommand extends LivewireFileManipulationCommand
 {
-    protected $signature = 'livewire:cp {name} {newname}';
+    protected $signature = 'livewire:copy {name} {newName} {--force}';
 
-    protected $description = 'Copy a Livewire component and it\'s corresponding blade view.';
+    protected $description = 'Copy a Livewire component. Both its class and blade view. (Alias livewire:cp)';
 
     public function handle()
     {
@@ -16,43 +16,45 @@ class LivewireCopyCommand extends LivewireFileManipulationCommand
             app_path(),
             head(config('view.paths')),
             $this->argument('name'),
-            $this->argument('newname')
+            $this->argument('newName')
         );
 
-        $class = $this->copyClass();
-        $view = $this->copyView();
+        $force = $this->option('force');
+
+        $class = $this->copyClass($force);
+        $view = $this->copyView($force);
 
         $this->refreshComponentAutodiscovery();
 
         ($class && $view) && $this->line("<options=bold,reverse;fg=green> COMPONENT COPIED </> 🤙\n");
-        $class && $this->line("<options=bold;fg=green>CLASS:</> {$this->parser->classPath()} <options=bold;fg=green>=></> {$this->parser->relativeNewClassPath()}");
-        $view && $this->line("<options=bold;fg=green>VIEW:</>  {$this->parser->viewPath()} <options=bold;fg=green>=></> {$this->parser->relativeNewViewPath()}");
+        $class && $this->line("<options=bold;fg=green>CLASS:</> {$this->parser->component->relativeClassPath()} <options=bold;fg=green>=></> {$this->parser->newComponent->relativeClassPath()}");
+        $view && $this->line("<options=bold;fg=green>VIEW:</>  {$this->parser->component->relativeViewPath()} <options=bold;fg=green>=></> {$this->parser->newComponent->relativeViewPath()}");
     }
 
-    protected function copyClass()
+    protected function copyClass($force)
     {
-        if (File::exists($this->parser->newClassPath())) {
+        if (File::exists($this->parser->newComponent->classPath()) && ! $force) {
             $this->line("<options=bold,reverse;fg=red> WHOOPS-IE-TOOTLES </> 😳 \n");
-            $this->line("<fg=red;options=bold>Class already exists:</> {$this->parser->relativeNewClassPath()}");
+            $this->line("<fg=red;options=bold>Class already exists:</> {$this->parser->newComponent->relativeClassPath()}");
 
             return false;
         }
 
-        $this->ensureDirectoryExists($this->parser->newClassPath());
+        $this->ensureDirectoryExists($this->parser->newComponent->classPath());
 
-        return File::put($this->parser->newClassPath(), $this->parser->newClassContents());
+        return File::put($this->parser->newComponent->classPath(), $this->parser->newClassContents());
     }
 
-    protected function copyView()
+    protected function copyView($force)
     {
-        if (File::exists($this->parser->newViewPath())) {
-            $this->line("<fg=red;options=bold>View already exists:</> {$this->parser->relativeNewViewPath()}");
+        if (File::exists($this->parser->newComponent->viewPath()) && ! $force) {
+            $this->line("<fg=red;options=bold>View already exists:</> {$this->parser->newComponent->relativeViewPath()}");
 
             return false;
         }
 
-        $this->ensureDirectoryExists($this->parser->newViewPath());
+        $this->ensureDirectoryExists($this->parser->newComponent->viewPath());
 
-        return File::copy("{$this->parser->viewPath()}", $this->parser->newViewPath());
+        return File::copy("{$this->parser->component->viewPath()}", $this->parser->newComponent->viewPath());
     }
 }
