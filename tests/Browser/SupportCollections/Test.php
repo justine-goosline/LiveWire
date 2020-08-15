@@ -18,6 +18,7 @@ class Test extends TestCase
                 ->click('@add-bar')
                 ->waitForLivewire()
                 ->assertSee('foo')
+                ->pause(25)
                 ->assertSee('bar');
         });
     }
